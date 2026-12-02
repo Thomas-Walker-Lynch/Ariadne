@@ -1,0 +1,15 @@
+# Ariadne's tests, in the order test_all runs them, from the bottom of Ariadne up.
+# A plain name is a unit test class in this directory; it passes when it exits 0.
+# example/<dir>/<class> runs a program in that example directory; it passes
+# when it exits 0 and its stdout is exactly <class less _CLI>_transcript.txt.
+# The unit tests in stale/ were written against an earlier interface and do
+# not compile; tester/document/test_all.html says why.
+Token_0
+TokenSet_0
+example/TM_SR_ND/TM_SR_NX_Array_CLI
+example/TM_SR_ND/TM_SR_NX_List_CLI
+example/TM_SR_ND/TM_SR_NX_Set_CLI
+example/TM_SR_ND/TM_SR_NX_Print_CLI
+example/CountingNumber/CountingNumber_0_CLI
+example/GraphIndexTree/four_down_four_across_CLI
+example/GraphIndexTree/TM_SR_NX_Diagonal_CLI

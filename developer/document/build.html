@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <title>Building Ariadne</title>
+    <script>
+      {
+        let dirpr_library = null;
+        try{ dirpr_library = localStorage.getItem("RT.dirpr_library"); }catch(e){}
+        window.RT = window.RT || {};
+        RT.dirpr_library = RT.dirpr_library || dirpr_library || "https://style.ReasoningTechnology.com/Manuscript";
+        document.write('<script src="' + RT.dirpr_library + '/Core/RT-Manuscript_make.js"><\/script>');
+      }
+    </script>
+    <script>
+      window.RT.theme_preference('inverse_wheat');
+      window.RT.load('Layout/paginate');
+      window.RT.load('Layout/article_tech_ref');
+      window.RT.load('Element/theme_selector');
+    </script>
+  </head>
+  <body>
+    <RT·theme-selector></RT·theme-selector>
+    <RT·article>
+      <RT·title
+        author="Thomas Walker Lynch"
+        date="2026-12-01"
+        title="Building Ariadne">
+      </RT·title>
+
+      <RT·TOC level="1"></RT·TOC>
+
+      <h1>Purpose</h1>
+      <p>
+        This document describes how Ariadne is built, the steps particular to this project that <RT·code>document/introduction_Harmony.html</RT·code> asks to have written down. Ariadne is itself a build tool, and the plan is that a stable version of it will build later versions. Until then, Ariadne is built by Harmony's <RT·code>build</RT·code>.
+      </p>
+
+      <h1>Building and promoting</h1>
+      <RT·code>
+        > ./setup developer
+        > build "*"
+        > promote write
+      </RT·code>
+      <p>
+        For a build from nothing, first <RT·code>scratchpad clear; promote clean</RT·code>. The tester then runs <RT·code>test_all run</RT·code>, as <RT·code>tester/document/test_all.html</RT·code> describes.
+      </p>
+
+      <h1>The namespace</h1>
+      <p>
+        <RT·code>authored/Java.javac</RT·code> holds the library's sources. The <RT·code>javac</RT·code> build component compiles every <RT·code>.java</RT·code> file there and stages <RT·code>scratchpad/made/Java/Ariadne.jar</RT·code>, which promotion copies to <RT·code>consumer/Java/Ariadne.jar</RT·code>. Files ending in <RT·code>.xjava</RT·code> are sources set aside while they are reworked; the component passes over them. The namespace is named for its language, as Mosaic's are, so a project that uses both finds them at <RT·code>consumer/Java</RT·code>.
+      </p>
+      <p>
+        <RT·code>tool/build_component/javac</RT·code> is the component Mosaic introduced. It compiles into <RT·code>scratchpad/build/Java/class</RT·code>, emptied first, and writes the jar with a fixed time on each entry, so the same sources give the same jar and <RT·code>promote write</RT·code> copies it only when it changed. The jar holds each class's source beside it.
+      </p>
+      <p>
+        <RT·code>authored/deprecated</RT·code> holds the files of the project's layout before Harmony, at their old paths. It has no build tool suffix, so <RT·code>build</RT·code> passes over it, with a warning.
+      </p>
+
+      <h1>Dependencies</h1>
+      <ol>
+        <li>Java: a JDK, from <RT·code>shared/project-dependency/Java.init</RT·code>, which uses the JDK linked there as <RT·code>jdk-23.0.1</RT·code>, or the system's. <RT·code>Java.org</RT·code> beside it has the installation notes. The library uses nothing outside the JDK.</li>
+        <li>Mosaic: needed by the unit tests only, from <RT·code>shared/project-dependency/Mosaic.init</RT·code>, whose comments say how to install it.</li>
+      </ol>
+
+    </RT·article>
+  </body>
+</html>

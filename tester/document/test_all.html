@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <title>Ariadne regression tests: test_all</title>
+    <script>
+      {
+        let dirpr_library = null;
+        try{ dirpr_library = localStorage.getItem("RT.dirpr_library"); }catch(e){}
+        window.RT = window.RT || {};
+        RT.dirpr_library = RT.dirpr_library || dirpr_library || "https://style.ReasoningTechnology.com/Manuscript";
+        document.write('<script src="' + RT.dirpr_library + '/Core/RT-Manuscript_make.js"><\/script>');
+      }
+    </script>
+    <script>
+      window.RT.theme_preference('inverse_wheat');
+      window.RT.load('Layout/paginate');
+      window.RT.load('Layout/article_tech_ref');
+      window.RT.load('Element/theme_selector');
+    </script>
+  </head>
+  <body>
+    <RT·theme-selector></RT·theme-selector>
+    <RT·article>
+      <RT·title
+        author="Thomas Walker Lynch"
+        date="2026-12-01"
+        title="Ariadne regression tests: test_all">
+      </RT·title>
+
+      <RT·TOC level="1"></RT·TOC>
+
+      <h1>Purpose</h1>
+      <p>
+        <RT·code>test_all</RT·code> runs Ariadne's regression tests against the promoted work product, <RT·code>consumer/Java/Ariadne.jar</RT·code>.
+      </p>
+
+      <h1>Running</h1>
+      <RT·code>
+        > ./setup tester
+        > test_all run
+        > test_all list
+      </RT·code>
+      <p>
+        <RT·code>run</RT·code> compiles the tests onto <RT·code>scratchpad/Java</RT·code>, runs each from the tester directory, and prints a line for each, with the output of each that failed, then a summary. It exits 0 only when every test passed. Before running anything it checks that the jar was promoted, that Mosaic is linked when a unit test needs it, and that every listed test has its source and, for an example, its transcript.
+      </p>
+
+      <h1>The tests</h1>
+      <p>
+        The tests run in the order of <RT·code>authored/Java/list_test.txt</RT·code>, from the bottom of Ariadne up. There are two kinds.
+      </p>
+      <ol>
+        <li><RT·term>Unit test</RT·term> : a class in <RT·code>authored/Java</RT·code>, written with Mosaic, whose <RT·code>main</RT·code> exits with status 0 when it passes. These are compiled together, with <RT·code>Ariadne.jar</RT·code> and <RT·code>Mosaic.jar</RT·code> on the class path.</li>
+        <li><RT·term>Example</RT·term> : listed as <RT·code>example/&lt;dir&gt;/&lt;class&gt;</RT·code>, a program in one of the example directories. It passes when it exits with status 0 and what it prints on stdout is exactly its transcript, the file named for the class without <RT·code>_CLI</RT·code>, ending <RT·code>_transcript.txt</RT·code>. A difference is shown as a diff of the transcript against the output. Each example directory is a program of its own, in Java's default package, and is compiled on its own.</li>
+      </ol>
+      <p>
+        The examples are the developer's demonstrations of the library, moved here from <RT·code>developer/example</RT·code> so that their transcripts are checked on every run. Two transcripts were changed when they moved: <RT·code>TM_SR_NX_Diagonal_transcript.txt</RT·code> had an older first line, <RT·code>Starting IndexTree SRTM Example</RT·code>, from before the program's message was renamed; and <RT·code>TM_SR_NX_Set_transcript.txt</RT·code> did not exist, so it was recorded from the program's output. The set example reads a <RT·code>HashSet</RT·code>, whose order Java does not promise, so a different JDK can fail that test with no fault in Ariadne.
+      </p>
+
+      <h1>The stale tests</h1>
+      <p>
+        The unit tests in <RT·code>authored/Java/stale</RT·code> were written against an earlier interface and no longer compile, so they are set apart where <RT·code>test_all</RT·code> does not compile them:
+      </p>
+      <ol>
+        <li><RT·code>File_0</RT·code> : uses <RT·code>Ariadne_File</RT·code>, now the package private class <RT·code>File</RT·code>. It also reads the files in <RT·code>tester/data/File_0</RT·code>.</li>
+        <li><RT·code>Label_0</RT·code>, <RT·code>Util_0</RT·code> : construct <RT·code>Ariadne_Label</RT·code>, now an interface; <RT·code>Ariadne_Label_String.make</RT·code> makes labels.</li>
+        <li><RT·code>Node_0</RT·code> : uses the removed <RT·code>Ariadne_LabelList</RT·code> and the old node constructor; nodes are now made with <RT·code>Ariadne_Node.make(label)</RT·code>.</li>
+        <li><RT·code>LabelList_0</RT·code>, <RT·code>NodeList_0</RT·code> : test <RT·code>Ariadne_LabelList</RT·code> and <RT·code>Ariadne_NodeList</RT·code>, both removed.</li>
+        <li><RT·code>Graph_0</RT·code> : tests <RT·code>Ariadne_GraphDirectedAcyclic</RT·code>, removed, through <RT·code>Mosaic_Dispatch</RT·code>, now <RT·code>Mosaic_Dispatcher</RT·code>.</li>
+      </ol>
+      <p>
+        A test brought up to date moves back to <RT·code>authored/Java</RT·code> and onto the list.
+      </p>
+
+      <h1>Adding a test</h1>
+      <ol>
+        <li>Write it in <RT·code>authored/Java</RT·code>, or as a program and its transcript in a directory under <RT·code>authored/Java/example</RT·code>.</li>
+        <li>Add it to <RT·code>list_test.txt</RT·code> at the place its level in Ariadne puts it.</li>
+        <li><RT·code>test_all run</RT·code>.</li>
+      </ol>
+
+    </RT·article>
+  </body>
+</html>

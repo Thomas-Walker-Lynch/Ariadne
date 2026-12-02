@@ -1,0 +1,30 @@
+# -*- mode: sh; sh-shell: bash; -*-
+# init files are bash script
+
+# Mosaic.init
+# --------------------------------------------------------------------------------
+# Put Mosaic's promoted work product on CLASSPATH and PYTHONPATH. Ariadne's
+# tests use the Java half.
+#
+# Installation: Mosaic is a Harmony project. Clone it beside this project,
+# build and promote it once in its developer role, and link it here; the
+# link is not tracked, so each clone makes its own:
+#
+#   cd ..   # the directory holding this project
+#   git clone https://github.com/Thomas-Walker-Lynch/Mosaic
+#   cd Mosaic && ./setup developer      # then: build "*" ; promote write ; exit
+#   cd $REPO_HOME/shared/project-dependency
+#   ln -s project/Mosaic Mosaic
+
+mosaic_dp="$REPO_HOME/shared/project-dependency/Mosaic/consumer"
+if [[ -f "$mosaic_dp/Java/Mosaic.jar" ]]; then
+  CLASSPATH="$mosaic_dp/Java/Mosaic.jar${CLASSPATH:+:$CLASSPATH}"
+  export CLASSPATH
+elif [[ "$ROLE" == "administrator" ]]; then
+  echo "Mosaic.init: no $mosaic_dp/Java/Mosaic.jar; build and promote Mosaic, see Mosaic.init"
+fi
+if [[ -f "$mosaic_dp/Python/Mosaic/__init__.py" ]]; then
+  PYTHONPATH="$mosaic_dp/Python${PYTHONPATH:+:$PYTHONPATH}"
+  export PYTHONPATH
+fi
+unset mosaic_dp

@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <title>Introduction to Ariadne</title>
+    <script>
+      {
+        let dirpr_library = null;
+        try{ dirpr_library = localStorage.getItem("RT.dirpr_library"); }catch(e){}
+        window.RT = window.RT || {};
+        RT.dirpr_library = RT.dirpr_library || dirpr_library || "https://style.ReasoningTechnology.com/Manuscript";
+        document.write('<script src="' + RT.dirpr_library + '/Core/RT-Manuscript_make.js"><\/script>');
+      }
+    </script>
+    <script>
+      window.RT.theme_preference('inverse_wheat');
+      window.RT.load('Layout/paginate');
+      window.RT.load('Layout/article_tech_ref');
+      window.RT.load('Element/theme_selector');
+    </script>
+  </head>
+  <body>
+    <RT·theme-selector></RT·theme-selector>
+    <RT·article>
+      <RT·title
+        author="Thomas Walker Lynch"
+        date="2026-12-01"
+        title="Introduction to Ariadne">
+      </RT·title>
+
+      <RT·TOC level="1"></RT·TOC>
+
+      <h1>Purpose</h1>
+      <p>
+        When you are tasked with a project build that is as complex as Daedalus's impossible to solve maze, modern Ariadne hands you a piece of chalk to draw arrows with. She has had a lot of time to think about it, and chalk works even better than a ball of string.
+      </p>
+      <p>
+        Ariadne is a directed graph based build tool. The tool and its configuration file are written in Java. We don't brag about this, rather this is the environment for which it came to fruition. Other language versions will surely follow, hence the source directory is <RT·code>developer/authored/Java.javac</RT·code>, named for its language.
+      </p>
+      <p>
+        Ariadne was developed to be used in a large project research environment where code is synthesized, not all of the code is working at any one time, and there are many steps for getting from authored content to loadable machine code.
+      </p>
+      <p>
+        Ariadne will also be helpful for compiled language projects, such as C, C++. Ariadne can also be used to describe dependencies on libraries or other programs so it will be useful with interpreted languages also.
+      </p>
+      <p>
+        If a developer were to compare Ariadne with <RT·code>make</RT·code>, the file corresponding to the 'make file' is a dynamically loaded Java program known as the 'graph definition'. Whereas a make file for a complex project will contain a lot of shell code, the Ariadne graph definition is all Java code. Where a make file has 'pattern rules' Ariadne will typically have regular expressions. Make can not backwards chain through pattern rules, Ariadne can.
+      </p>
+      <p>
+        Ariadne is more procedural than Maven, which is more descriptive. Ariadne allows for finer grain description of dependencies and finer grain decision making than with Gradle task dependencies.
+      </p>
+
+      <h1>General comments about graphs</h1>
+      <p>
+        Conceptually a graph is a set with two members, vertices and edges, both also being sets. In Ariadne land we refer to a vertex as a 'node'. Hence, we say that each edge is a pair of nodes. In a directed graph, one of the nodes in an edge pair is said to be the tail, while the other is said to be the head.
+      </p>
+      <p>
+        A leaf node is unusual in that it is not the tail of any edge.
+      </p>
+      <p>
+        When a node is selected, a set is implied that contains each and every edge that has the selected node as its tail, if any. These are the outgoing edges for the selected node. Each outgoing edge then has a head. We say that the set of head nodes are distance one from the selected node. (The selected node itself is at distance zero.) Distance one nodes are said to be 'neighbor' nodes.
+      </p>
+      <p>
+        Deterministic traversal is an algorithm that is given two arguments when it is started, a graph definition, and a start node. The start node is then assigned to a state variable. At each step of the algorithm, the node in the state variable is selected on the graph, then the state variable is re-assigned to be one of the distance one nodes.
+      </p>
+      <p>
+        Deterministic search for a node is an example of an algorithm that makes use of traversal. Deterministic search begins with a graph, a start node, a predicate that is said to recognize the searched for node, and a function that guides the traversal.
+      </p>
+      <p>
+        A self cycle in a graph consists of a node and an edge, where said edge has the node as both its tail and its head. There is no change in the traversal state variable when taking a traversal step through such an edge. In general, a cycle consists of a start node and all nodes and edges traversed up until arriving back at said start node.
+      </p>
+      <p>
+        It is a bad thing to have cycles in a build graph, as cycles will correspond to circular dependencies. Hence Ariadne looks for these and reports them.
+      </p>
+
+      <h1>The Ariadne build graph</h1>
+      <p>
+        An Ariadne graph definition contains a 'graph definition function' list. A graph definition function is given a node label, and returns a node, or null if it can not find a node with such a label. A common graph definition function contains a map where each entry is a node label and a node.
+      </p>
+      <p>
+        An Ariadne node is dictionary that maps a string key to a value. The type of the value is implied by the string key. Depending on the Ariadne tool being used, each node map will typically have entries for the keys "label", "build", and "neighbor".
+      </p>
+      <p>
+        A "label" value is a string that is unique among the nodes in the graph. The "build" value is a function that a build tool will call when a file corresponding to a node is to be built. The "neighbor" value is a list of neighbor nodes.
+      </p>
+      <p>
+        The Ariadne graph definition is optimized to be a run time data structure used for traversal, so the neighbor list is held directly in the node. Also, there is only one edge property, that of 'dependency'. As a consequence, there is no need for a separate edge table.
+      </p>
+
+      <h1>The Ariadne build tool</h1>
+      <p>
+        For the default Ariadne build tool, each node label is either symbolic, or is a file path. The tool descends into the graph, based on file modification dates, and builds nodes that are modified less recently than their dependencies.
+      </p>
+
+      <h1>Status</h1>
+      <p>
+        As of version 0.4 the graph library is in place and working, and the build tool is not yet written.
+      </p>
+      <ol>
+        <li>Working: <RT·code>Ariadne_Graph</RT·code>, with <RT·code>Ariadne_Graph_FD</RT·code> for finite deterministic graphs; nodes, labels and edges; and the step right, non-destructive tape machines <RT·code>Ariadne_TM_SR_NX</RT·code> over arrays, lists and sets, through which a graph gives its start nodes and a node its neighbors. A graph can be infinite: the examples in <RT·code>tester/authored/Java/example</RT·code> include an infinite index tree traversed along its diagonals. The examples run, and <RT·code>test_all</RT·code> checks each against its transcript.</li>
+        <li>In progress: depth first traversal with cycle detection, in <RT·code>Ariadne_ContextStack.xjava</RT·code> and <RT·code>Ariadne_TM_SR_ND_Depth.xjava</RT·code>. The <RT·code>.xjava</RT·code> suffix keeps them out of the build.</li>
+        <li>Not yet written: the build tool itself, which loads a graph definition and builds by modification date. <RT·code>File.java</RT·code> has the date comparison. An early sketch of the loader is in <RT·code>developer/authored/deprecated/developer/Build.javax</RT·code>.</li>
+        <li>Most unit tests predate the current interface and do not compile; they are set apart in <RT·code>tester/authored/Java/stale</RT·code>, as <RT·code>tester/document/test_all.html</RT·code> describes.</li>
+      </ol>
+
+      <h1>Where things are</h1>
+      <ol>
+        <li><RT·code>developer/authored/Java.javac/</RT·code> : the library, package <RT·code>com.ReasoningTechnology.Ariadne</RT·code>. Building and promoting gives <RT·code>consumer/Java/Ariadne.jar</RT·code>; <RT·code>developer/document/build.html</RT·code> describes the build.</li>
+        <li><RT·code>developer/document/</RT·code> : the developer's notes on the design: the step right machine, diagonal traversal, the cycle algorithm, nomenclature, and the bug log.</li>
+        <li><RT·code>tester/authored/Java/</RT·code> : the tests and examples, run by <RT·code>test_all</RT·code>.</li>
+        <li><RT·code>developer/authored/deprecated/</RT·code> : files of the project's layout before Harmony, and code set aside earlier, kept with their old paths.</li>
+      </ol>
+
+    </RT·article>
+  </body>
+</html>

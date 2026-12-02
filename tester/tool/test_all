@@ -1,0 +1,224 @@
+#!/usr/bin/env -S python3 -B
+# -*- mode: python; coding: utf-8; python-indent-offset: 2; indent-tabs-mode: nil -*-
+"""
+test_all
+
+Runs Ariadne's regression tests against the promoted work product,
+consumer/Java/Ariadne.jar. The tests run in the order of
+tester/authored/Java/list_test.txt, from the bottom of Ariadne up. There are
+two kinds:
+
+  unit test      a class with a main, written with Mosaic, in
+                 tester/authored/Java; it passes when it exits with status 0
+  example        example/<dir>/<class>: a program in that example directory;
+                 it passes when it exits with status 0 and its stdout is
+                 exactly its transcript, <class less _CLI>_transcript.txt
+
+The unit tests are compiled together, and each example directory on its own,
+onto tester/scratchpad/Java. The unit tests need Mosaic, linked as
+shared/project-dependency/Mosaic (see Mosaic.init there); the examples do not.
+
+Usage: test_all <command>
+  help | -h | --help   print this message (also printed when given no arguments)
+  list                 list the tests, in the order run runs them
+  run                  run the tests: a line for each, the output of each that
+                       failed, and a summary; exit 0 only when every test passed
+"""
+
+import sys ,os ,shutil ,subprocess ,difflib
+from pathlib import Path
+
+SETUP_MUST_BE = "tester/tool/setup"
+TAG_WIDTH = 10
+
+
+class Test:
+  def __init__(self ,name):
+    self.name = name                     # Token_0, or example/<dir>/<class>
+    self.status = None
+    self.output = ""
+    self.problem = ""
+
+  def is__example(self):
+    return self.name.startswith("example/")
+
+  def example_part(self):
+    _ ,directory ,class_name = self.name.split("/")
+    return directory ,class_name
+
+
+# ----------------------------------------
+# paths
+
+def dirpa__source(dirpa__tester):
+  return dirpa__tester / "authored" / "Java"
+
+def dirpa__class(dirpa__tester):
+  return dirpa__tester / "scratchpad" / "Java"
+
+def filepa__Ariadne(dirpa__tester):
+  return dirpa__tester.parent / "consumer" / "Java" / "Ariadne.jar"
+
+def filepa__Mosaic(dirpa__tester):
+  return dirpa__tester.parent / "shared" / "project-dependency" / "Mosaic" / "consumer" / "Java" / "Mosaic.jar"
+
+def filepa__transcript(dirpa__tester ,test):
+  directory ,class_name = test.example_part()
+  stem = class_name[:-len("_CLI")] if class_name.endswith("_CLI") else class_name
+  return dirpa__source(dirpa__tester) / "example" / directory / (stem + "_transcript.txt")
+
+
+# ----------------------------------------
+# finding the tests
+
+def list__test(dirpa__tester):
+  """The tests named in list_test.txt, one to a line; '#' starts a comment."""
+  result = []
+  text = (dirpa__source(dirpa__tester) / "list_test.txt").read_text(encoding="utf-8")
+  for line in text.splitlines():
+    name = line.split("#" ,1)[0].strip()
+    if name: result.append(Test(name))
+  return result
+
+def list__missing(dirpa__tester ,list__test_given):
+  """Problems that stop a run before it starts."""
+  problem = []
+  if not filepa__Ariadne(dirpa__tester).is_file():
+    problem.append("consumer/Java/Ariadne.jar is missing; build and promote in the developer role")
+  if any(not t.is__example() for t in list__test_given) and not filepa__Mosaic(dirpa__tester).is_file():
+    problem.append("Mosaic.jar is missing from shared/project-dependency/Mosaic; see Mosaic.init there")
+  for t in list__test_given:
+    if t.is__example():
+      directory ,class_name = t.example_part()
+      filepa = dirpa__source(dirpa__tester) / "example" / directory / (class_name + ".java")
+      if not filepa.is_file(): problem.append(f"{t.name} is listed, but {filepa.name} does not exist")
+      elif not filepa__transcript(dirpa__tester ,t).is_file():
+        problem.append(f"{t.name} has no transcript, {filepa__transcript(dirpa__tester ,t).name}")
+    elif not (dirpa__source(dirpa__tester) / (t.name + ".java")).is_file():
+      problem.append(f"{t.name} is listed, but {t.name}.java does not exist")
+  return problem
+
+
+# ----------------------------------------
+# compiling and running
+
+def compile_java(list__source ,list__class_path ,dirpa__out):
+  """Compiles onto dirpa__out, emptied first. Returns (status ,output)."""
+  if dirpa__out.exists(): shutil.rmtree(dirpa__out)
+  dirpa__out.mkdir(parents=True)
+  command = ["javac" ,"-g" ,"-encoding" ,"UTF-8" ,"-cp" ,os.pathsep.join(map(str ,list__class_path)) ,"-d" ,str(dirpa__out)]
+  completed = subprocess.run(command + [str(p) for p in list__source] ,stdout=subprocess.PIPE ,stderr=subprocess.STDOUT ,text=True)
+  return completed.returncode ,completed.stdout
+
+def compile_all(dirpa__tester ,list__test_given):
+  """Compiles the unit tests and each example directory the list names.
+  Returns the list of (what ,output) that did not compile."""
+  failed = []
+  if any(not t.is__example() for t in list__test_given):
+    list__source = sorted(dirpa__source(dirpa__tester).glob("*.java"))
+    status ,output = compile_java(
+      list__source ,[filepa__Ariadne(dirpa__tester) ,filepa__Mosaic(dirpa__tester)] ,dirpa__class(dirpa__tester) / "unit"
+    )
+    if status != 0: failed.append(("unit tests" ,output))
+  for directory in sorted({t.example_part()[0] for t in list__test_given if t.is__example()}):
+    list__source = sorted((dirpa__source(dirpa__tester) / "example" / directory).glob("*.java"))
+    status ,output = compile_java(
+      list__source ,[filepa__Ariadne(dirpa__tester)] ,dirpa__class(dirpa__tester) / "example" / directory
+    )
+    if status != 0: failed.append((f"example/{directory}" ,output))
+  return failed
+
+def run_test(dirpa__tester ,test):
+  """Runs one test from the tester directory and records the outcome on it."""
+  if test.is__example():
+    directory ,class_name = test.example_part()
+    class_path = [dirpa__class(dirpa__tester) / "example" / directory ,filepa__Ariadne(dirpa__tester)]
+  else:
+    class_name = test.name
+    class_path = [dirpa__class(dirpa__tester) / "unit" ,filepa__Ariadne(dirpa__tester) ,filepa__Mosaic(dirpa__tester)]
+  completed = subprocess.run(
+    ["java" ,"-cp" ,os.pathsep.join(map(str ,class_path)) ,class_name]
+    ,cwd=str(dirpa__tester) ,stdin=subprocess.DEVNULL
+    ,stdout=subprocess.PIPE ,stderr=subprocess.PIPE ,text=True ,errors="replace"
+  )
+  test.status = completed.returncode
+  test.output = completed.stdout + completed.stderr
+  if test.status != 0:
+    test.problem = f"exit status {test.status}"
+  elif test.is__example():
+    expected = filepa__transcript(dirpa__tester ,test).read_text(encoding="utf-8")
+    if completed.stdout != expected:
+      test.problem = "output differs from the transcript"
+      test.output = "".join(difflib.unified_diff(
+        expected.splitlines(keepends=True) ,completed.stdout.splitlines(keepends=True)
+        ,"transcript" ,"output"
+      ))
+  return test
+
+
+# ----------------------------------------
+# command line
+
+def print_indented(text):
+  for line in text.rstrip("\n").splitlines():
+    print(f"      | {line}")
+
+def run_all(dirpa__tester):
+  """The person-facing run: prints the log, returns the exit status."""
+  list__test_given = list__test(dirpa__tester)
+  print(f"test_all run   in {dirpa__tester}")
+  problem = list__missing(dirpa__tester ,list__test_given)
+  if problem:
+    for p in problem: print(f"  {'error':<{TAG_WIDTH}}{p}")
+    print("nothing was run.")
+    return 1
+  failed_compile = compile_all(dirpa__tester ,list__test_given)
+  if failed_compile:
+    for what ,output in failed_compile:
+      print(f"  {'error':<{TAG_WIDTH}}{what} did not compile")
+      print_indented(output)
+    print("nothing was run.")
+    return 1
+  print(f"  {'compiled':<{TAG_WIDTH}}the tests, onto scratchpad/Java")
+
+  count_passed = 0
+  count_failed = 0
+  for test in list__test_given:
+    run_test(dirpa__tester ,test)
+    if not test.problem:
+      count_passed += 1
+      print(f"  {'passed':<{TAG_WIDTH}}{test.name}")
+    else:
+      count_failed += 1
+      print(f"  {'failed':<{TAG_WIDTH}}{test.name}  ({test.problem})")
+      print_indented(test.output)
+  print("summary:")
+  print(f"  {count_passed:>4}  tests passed")
+  print(f"  {count_failed:>4}  tests failed")
+  return 0 if count_failed == 0 and count_passed > 0 else 1
+
+def print_help():
+  print(__doc__.strip())
+  return 0
+
+def CLI(argv=None):
+  if argv is None: argv = sys.argv[1:]
+  if not argv or argv[0] in ("help" ,"-h" ,"--help"): return print_help()
+  setup = os.environ.get("SETUP" ,"")
+  repo_home = os.environ.get("REPO_HOME")
+  if setup != SETUP_MUST_BE or not repo_home:
+    print(f"Error: run test_all in the tester role, './setup tester'; SETUP is '{setup}'." ,file=sys.stderr)
+    return 1
+  dirpa__tester = Path(repo_home) / "tester"
+  os.chdir(dirpa__tester)
+  if argv == ["list"]:
+    for t in list__test(dirpa__tester): print(t.name)
+    return 0
+  if argv == ["run"]:
+    return run_all(dirpa__tester)
+  print(f"Error: unknown command '{' '.join(argv)}'." ,file=sys.stderr)
+  print_help()
+  return 1
+
+if __name__ == "__main__":
+  sys.exit(CLI())
