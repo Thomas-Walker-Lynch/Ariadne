@@ -46,3 +46,13 @@ the structure bound to must be passed as an argument if the tm is passed as an a
 then the function wants to rewind via copy construct ... dunno.
 
 TM_SR_NX
+
+
+2026-12-02
+
+1. Item 2 above, the project skeleton, is done: Ariadne is on Harmony as of pass 1.
+
+2. Item 3 above: the next language is Python, added beside the Java version as
+   Mosaic's was, as the namespace Python.copy beside Java.javac. This entry
+   also replaces document/ariadne_update_notes.txt, whose one line was "other
+   language support".
